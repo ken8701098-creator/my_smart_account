@@ -1,0 +1,5 @@
+{
+  "name": "智能記帳",
+  "description": "一個具備 AI 分析功能的個人財務追蹤應用程式，採用移動優先設計，模擬原生 Android 體驗。",
+  "requestFramePermissions": []
+}
