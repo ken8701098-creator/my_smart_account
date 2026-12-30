@@ -1,11 +1,12 @@
 import React from 'react';
 import { Transaction, TransactionType, Category } from '../types';
-import { Utensils, Bus, ShoppingBag, Film, Home, Zap, DollarSign, TrendingUp, CircleHelp, Trash2, Shield, Landmark, LucideIcon } from 'lucide-react';
+import { Utensils, Bus, ShoppingBag, Film, Home, Zap, DollarSign, TrendingUp, CircleHelp, Trash2, Shield, Landmark, Pencil, LucideIcon } from 'lucide-react';
 import { toDateKey } from '../utils/date';
 import Amount from './Amount';
 
 interface Props {
   transaction: Transaction;
+  onEdit: (transaction: Transaction) => void;
   onDelete: (id: string) => void;
 }
 
@@ -22,7 +23,7 @@ const ICONS: Partial<Record<Category, LucideIcon>> = {
   [Category.INVESTMENT]: TrendingUp
 };
 
-const TransactionCard: React.FC<Props> = ({ transaction, onDelete }) => {
+const TransactionCard: React.FC<Props> = ({ transaction, onEdit, onDelete }) => {
   const isExpense = transaction.type === TransactionType.EXPENSE;
   const Icon = ICONS[transaction.category] || CircleHelp;
 
@@ -43,12 +44,19 @@ const TransactionCard: React.FC<Props> = ({ transaction, onDelete }) => {
             className={`ml-auto text-xl ${isExpense ? 'text-red-600' : 'text-emerald-700'}`}
           />
         </div>
-        <div className="flex items-center gap-2 text-sm font-bold text-gray-600">
-          <span className="flex-shrink-0">{toDateKey(transaction.date).slice(5).replace('-', '/')}</span>
-          <span className="flex-1 min-w-0 line-clamp-2 break-all">{transaction.note}</span>
+        {transaction.note && <p className="text-base font-bold text-gray-700 line-clamp-2 break-words">{transaction.note}</p>}
+        <div className="flex flex-wrap items-center gap-x-3 text-sm font-bold text-gray-600">
+          <span className="mr-auto">{toDateKey(transaction.date).slice(5).replace('-', '/')}</span>
+          <button
+            onClick={() => onEdit(transaction)}
+            className="flex flex-shrink-0 items-center gap-1 py-2 text-deep"
+          >
+            <Pencil size={17} strokeWidth={2.5} />
+            編輯
+          </button>
           <button
             onClick={() => onDelete(transaction.id)}
-            className="flex flex-shrink-0 items-center gap-1 py-2 pl-2 text-gray-600 hover:text-red-600 transition-colors"
+            className="flex flex-shrink-0 items-center gap-1 py-2 text-gray-600 hover:text-red-600 transition-colors"
           >
             <Trash2 size={18} strokeWidth={2.5} />
             刪除

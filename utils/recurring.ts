@@ -1,4 +1,4 @@
-import { RecurringFrequency, RecurringTransaction, Transaction, TransactionType } from '../types';
+import { RecurringFrequency, RecurringTransaction, Transaction } from '../types';
 import { toMonthKey } from './date';
 
 export const isYearlyRule = (rule: Pick<RecurringTransaction, 'frequency'>) =>
@@ -48,14 +48,31 @@ export const markProcessedRules = (rules: RecurringTransaction[], transactions: 
     return match ? { ...rule, lastProcessedDate: match.date } : rule;
   });
 
-// 當月可運用金額 = 已入帳收入 + 本月尚未入帳的固定收入 - 當月固定支出
-export const getDisposable = (transactions: Transaction[], rules: RecurringTransaction[], today = new Date()) => {
-  const monthKey = toMonthKey(today);
-  const sum = (items: { amount: number }[]) => items.reduce((total, i) => total + i.amount, 0);
-  const monthRules = rules.filter(r => occursInMonth(r, today.getMonth() + 1));
+export type RuleInput = Omit<RecurringTransaction, 'id' | 'lastProcessedDate'>;
 
-  const actualIncome = sum(transactions.filter(t => t.type === TransactionType.INCOME && toMonthKey(t.date) === monthKey));
-  const pendingIncome = sum(monthRules.filter(r => r.type === TransactionType.INCOME && !ranThisPeriod(r, today)));
-  const fixedExpense = sum(monthRules.filter(r => r.type === TransactionType.EXPENSE));
-  return { actualIncome, pendingIncome, fixedExpense, disposable: actualIncome + pendingIncome - fixedExpense };
+const isPastDue = (rule: RuleInput, today: Date): boolean => {
+  const month = today.getMonth() + 1;
+  const dayPassed = today.getDate() > dueDay(rule.dayOfMonth, today);
+  return isYearlyRule(rule)
+    ? (rule.monthOfYear || 0) < month || (rule.monthOfYear === month && dayPassed)
+    : dayPassed;
+};
+
+// 本期日期已過的規則標記為已執行，從下個週期開始
+export const createRule = (input: RuleInput, today = new Date()): RecurringTransaction => ({
+  ...input, id: newId(), lastProcessedDate: isPastDue(input, today) ? today.toISOString() : null
+});
+
+export const editRule = (rule: RecurringTransaction, input: RuleInput, transactions: Transaction[], today = new Date()): RecurringTransaction => {
+  const edited = { ...rule, ...input };
+  const sameSchedule = isYearlyRule(rule) === isYearlyRule(input)
+    && rule.dayOfMonth === input.dayOfMonth && rule.monthOfYear === input.monthOfYear;
+  if (sameSchedule) return edited;
+
+  // 改了日期時，以實際入帳紀錄判斷新週期是否已記過，避免重複或漏記
+  const recorded = transactions.find(t =>
+    t.note === autoNote(rule) && t.category === rule.category && ranThisPeriod({ ...edited, lastProcessedDate: t.date }, today)
+    && (isYearlyRule(rule) || !isYearlyRule(input) || new Date(t.date).getMonth() + 1 === input.monthOfYear));
+  if (recorded) return { ...edited, lastProcessedDate: recorded.date };
+  return { ...edited, lastProcessedDate: isPastDue(input, today) ? today.toISOString() : null };
 };

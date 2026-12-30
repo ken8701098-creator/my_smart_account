@@ -1,14 +1,15 @@
 import React, { useState, useMemo } from 'react';
 import { RecurringTransaction, Category, TransactionType, RecurringFrequency } from '../types';
-import { X, Plus, Trash2, CalendarClock, Check, Calendar, History, ChevronDown } from 'lucide-react';
+import { X, Plus, Pencil, Trash2, CalendarClock, Check, Calendar, History, ChevronDown } from 'lucide-react';
 import ConfirmModal from './ConfirmModal';
 import Amount from './Amount';
+import { RuleInput } from '../utils/recurring';
 
 interface Props {
-  isOpen: boolean;
   onClose: () => void;
   rules: RecurringTransaction[];
-  onAddRule: (rule: Omit<RecurringTransaction, 'id' | 'lastProcessedDate'>) => void;
+  onAddRule: (rule: RuleInput) => void;
+  onEditRule: (id: string, rule: RuleInput) => void;
   onDeleteRule: (id: string) => void;
 }
 
@@ -18,8 +19,9 @@ interface ForecastDetail {
     total: number;
 }
 
-const RecurringRulesModal: React.FC<Props> = ({ isOpen, onClose, rules, onAddRule, onDeleteRule }) => {
-  const [isAdding, setIsAdding] = useState(false);
+const RecurringRulesModal: React.FC<Props> = ({ onClose, rules, onAddRule, onEditRule, onDeleteRule }) => {
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<ForecastDetail | null>(null);
   const [ruleToDeleteId, setRuleToDeleteId] = useState<string | null>(null);
   
@@ -57,12 +59,22 @@ const RecurringRulesModal: React.FC<Props> = ({ isOpen, onClose, rules, onAddRul
     return { nextMonth: getForecast(1), monthAfterNext: getForecast(2) };
   }, [rules, today]);
 
-  if (!isOpen) return null;
+  const openForm = (rule?: RecurringTransaction) => {
+    setEditingId(rule?.id ?? null);
+    setAmount(rule ? String(rule.amount) : '');
+    setType(rule?.type ?? TransactionType.EXPENSE);
+    setCategory(rule?.category ?? Category.HOUSING);
+    setNote(rule?.note ?? '');
+    setFrequency(rule?.frequency ?? RecurringFrequency.MONTHLY);
+    setDayOfMonth(String(rule?.dayOfMonth ?? 1));
+    setMonthOfYear(String(rule?.monthOfYear ?? 1));
+    setIsFormOpen(true);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!amount || Number(amount) <= 0) return;
-    onAddRule({
+    const input: RuleInput = {
       amount: Number(amount),
       type,
       category,
@@ -70,10 +82,10 @@ const RecurringRulesModal: React.FC<Props> = ({ isOpen, onClose, rules, onAddRul
       frequency,
       dayOfMonth: Number(dayOfMonth),
       monthOfYear: frequency === RecurringFrequency.YEARLY ? Number(monthOfYear) : undefined
-    });
-    setAmount('');
-    setNote('');
-    setIsAdding(false);
+    };
+    if (editingId) onEditRule(editingId, input);
+    else onAddRule(input);
+    setIsFormOpen(false);
   };
 
   return (
@@ -87,7 +99,7 @@ const RecurringRulesModal: React.FC<Props> = ({ isOpen, onClose, rules, onAddRul
         <div className="relative z-10 flex justify-between items-center p-4 bg-surface border-b-2 border-dashed border-gray-100">
            <h3 className="text-2xl font-black text-gray-800 flex items-center gap-2 transform -rotate-1">
              <CalendarClock size={28} className="text-deep" strokeWidth={3} />
-             週期性交易
+             {isFormOpen ? (editingId ? '編輯規則' : '新增規則') : '週期性交易'}
            </h3>
           <button onClick={onClose} aria-label="關閉" className="p-2 bg-gray-100 border-2 border-gray-800 rounded-full hover:bg-gray-200 transition-colors active:translate-y-0.5">
             <X size={20} strokeWidth={3} />
@@ -97,7 +109,7 @@ const RecurringRulesModal: React.FC<Props> = ({ isOpen, onClose, rules, onAddRul
         {/* Main Content Body */}
         <div className="flex-1 overflow-y-auto px-4 py-3">
         {/* Forecast Summary Cards - Normalized sizes */}
-        {!isAdding && !selectedDetail && (
+        {!isFormOpen && !selectedDetail && (
             <div className="pb-5">
                 <div className="flex flex-wrap gap-3">
                     {[summary.nextMonth, summary.monthAfterNext].map((m, i) => (
@@ -119,7 +131,7 @@ const RecurringRulesModal: React.FC<Props> = ({ isOpen, onClose, rules, onAddRul
                 </div>
             </div>
         )}
-          {isAdding ? (
+          {isFormOpen ? (
             <form onSubmit={handleSubmit} className="space-y-5 py-4">
               
               {/* Frequency Toggle - Matches Category Select Font (text-lg font-bold) */}
@@ -163,6 +175,8 @@ const RecurringRulesModal: React.FC<Props> = ({ isOpen, onClose, rules, onAddRul
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-black text-xl">$</span>
                 <input 
                   type="number" 
+                  step="any"
+                  required
                   inputMode="decimal"
                   placeholder="輸入金額" 
                   value={amount} 
@@ -188,13 +202,17 @@ const RecurringRulesModal: React.FC<Props> = ({ isOpen, onClose, rules, onAddRul
                 className="w-full p-4 border-2 border-gray-800 rounded-xl font-bold text-lg bg-primary/5 outline-none focus:bg-primary/10 focus:border-primary transition-all placeholder:text-gray-500" 
               />
 
+              {editingId && (
+                <p className="text-base font-bold text-gray-600">修改後從下一次自動記帳開始生效，已經記下的交易不會變動。</p>
+              )}
+
               {/* Form Actions - Unified Sizes (text-lg font-black) */}
               <div className="flex gap-3 pt-4">
-                <button type="button" onClick={() => setIsAdding(false)} className="flex-1 py-4 border-2 border-gray-300 rounded-2xl font-black text-lg text-gray-500 hover:bg-gray-50 active:scale-95 transition-all">
+                <button type="button" onClick={() => setIsFormOpen(false)} className="flex-1 py-4 border-2 border-gray-300 rounded-2xl font-black text-lg text-gray-500 hover:bg-gray-50 active:scale-95 transition-all">
                   取消
                 </button>
                 <button type="submit" className="flex-1 py-4 bg-deep text-white border-2 border-gray-800 rounded-2xl font-black text-lg shadow-sketch hover:-translate-y-0.5 active:translate-y-0 transition-all">
-                  儲存規則
+                  {editingId ? '儲存修改' : '儲存規則'}
                 </button>
               </div>
             </form>
@@ -225,7 +243,7 @@ const RecurringRulesModal: React.FC<Props> = ({ isOpen, onClose, rules, onAddRul
                 {/* Standardized header size to text-lg to match button text */}
                 <h4 className="font-black text-gray-700 text-lg whitespace-nowrap">自動規則</h4>
                 <button 
-                  onClick={() => setIsAdding(true)} 
+                  onClick={() => openForm()} 
                   className="flex items-center gap-1.5 bg-deep text-white font-black px-4 py-1.5 rounded-full shadow-sketch border-2 border-gray-800 active:translate-y-0.5 active:shadow-none transition-all"
                 >
                   <Plus size={18} strokeWidth={3} /> 
@@ -273,13 +291,16 @@ const RecurringRulesModal: React.FC<Props> = ({ isOpen, onClose, rules, onAddRul
                           showPlus
                           className={`text-xl ${rule.type === TransactionType.INCOME ? 'text-emerald-700' : 'text-red-600'}`}
                         />
-                        <button 
-                          onClick={() => setRuleToDeleteId(rule.id)} 
-                          aria-label="刪除規則"
-                          className="p-1.5 ml-auto text-gray-600 hover:text-red-500 transition-all active:scale-90"
-                        >
-                          <Trash2 size={20} strokeWidth={2.5} />
-                        </button>
+                        <div className="ml-auto flex items-center gap-x-3 text-base font-bold">
+                          <button onClick={() => openForm(rule)} className="flex items-center gap-1 py-2 whitespace-nowrap text-deep">
+                            <Pencil size={17} strokeWidth={2.5} />
+                            編輯
+                          </button>
+                          <button onClick={() => setRuleToDeleteId(rule.id)} className="flex items-center gap-1 py-2 whitespace-nowrap text-gray-600 hover:text-red-600">
+                            <Trash2 size={18} strokeWidth={2.5} />
+                            刪除
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );

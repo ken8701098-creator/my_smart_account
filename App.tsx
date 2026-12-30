@@ -7,8 +7,8 @@ import {
   loadRecurringTransactions, saveRecurringTransactions,
   hasDamagedData
 } from './services/storageService';
-import { addMonths, toMonthKey } from './utils/date';
-import { applyDueRules, dueDay, getDisposable, isYearlyRule, markProcessedRules, newId } from './utils/recurring';
+import { addMonths, toDateKey, toMonthKey } from './utils/date';
+import { applyDueRules, createRule, editRule, markProcessedRules, newId, RuleInput } from './utils/recurring';
 import { newRules, newTransactions, ParsedCSV } from './utils/csv';
 import Amount from './components/Amount';
 import TransactionCard from './components/TransactionCard';
@@ -16,7 +16,6 @@ import AddTransactionModal from './components/AddTransactionModal';
 import ConfirmModal from './components/ConfirmModal';
 import ThemeModal from './components/ThemeModal';
 import RecurringRulesModal from './components/RecurringRulesModal';
-import DisposableModal from './components/DisposableModal';
 import NoticeModal from './components/NoticeModal';
 import ExportModal from './components/ExportModal';
 import ImportModal from './components/ImportModal';
@@ -24,7 +23,7 @@ import ImportModal from './components/ImportModal';
 const loadStatsView = () => import('./components/StatsView');
 const StatsView = lazy(loadStatsView);
 
-type ModalName = 'ADD' | 'THEME' | 'RECURRING' | 'DISPOSABLE' | 'EXPORT' | 'IMPORT';
+type ModalName = 'ADD' | 'THEME' | 'RECURRING' | 'EXPORT' | 'IMPORT';
 type SortKey = 'DATE' | 'AMOUNT' | 'CATEGORY';
 
 const TOOLS: { modal: ModalName; label: string; Icon: typeof FileUp }[] = [
@@ -53,6 +52,7 @@ const App: React.FC = () => {
   const [noticeMessage, setNoticeMessage] = useState<string | null>(() =>
     hasDamagedData() ? '部分紀錄讀取失敗，原始內容已另外保留在這支手機。請先不要清除瀏覽器資料，並用最近的備份匯入還原。' : null);
   const [currentDate, setCurrentDate] = useState(() => new Date());
+  const [editing, setEditing] = useState<Transaction | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<SortKey>('DATE');
   const [sortOrder, setSortOrder] = useState<'ASC' | 'DESC'>('DESC');
@@ -80,6 +80,14 @@ const App: React.FC = () => {
     setTransactions(prev => [{ id: newId(), amount, type, category, note, date: new Date(`${date}T12:00:00`).toISOString() }, ...prev]);
   };
 
+  const handleEditTransaction = (amount: number, type: TransactionType, category: Category, note: string, date: string) => {
+    setTransactions(prev => prev.map(t => (t.id !== editing?.id ? t : {
+      ...t, amount, type, category, note,
+      // 沒改日期就保留原本的時間，維持同一天內的排序
+      date: date === toDateKey(t.date) ? t.date : new Date(`${date}T12:00:00`).toISOString()
+    })));
+  };
+
   const handleImport = (data: ParsedCSV): string => {
     const addedTx = newTransactions(transactions, data.transactions);
     const addedRules = newRules(recurringRules, data.rules);
@@ -95,20 +103,29 @@ const App: React.FC = () => {
     ].filter(Boolean).join('\n');
   };
 
-  const handleAddRecurringRule = (rule: Omit<RecurringTransaction, 'id' | 'lastProcessedDate'>) => {
-    const today = new Date();
-    const month = today.getMonth() + 1;
-    const dayPassed = today.getDate() > dueDay(rule.dayOfMonth, today);
-    const isPast = isYearlyRule(rule)
-      ? (rule.monthOfYear || 0) < month || (rule.monthOfYear === month && dayPassed)
-      : dayPassed;
-    if (isPast) setNoticeMessage('新增的週期性交易日期已超過，會在下個週期才執行');
-    setRecurringRules(prev => [...prev, { ...rule, id: newId(), lastProcessedDate: isPast ? today.toISOString() : null }]);
+  const noticeIfNextPeriod = (before: string | null, after: string | null) => {
+    if (after && after !== before && toDateKey(after) === toDateKey(new Date())) {
+      setNoticeMessage('這條規則本期的日期已經過了，會從下個週期開始執行。');
+    }
+  };
+
+  const handleAddRule = (input: RuleInput) => {
+    const rule = createRule(input);
+    noticeIfNextPeriod(null, rule.lastProcessedDate);
+    setRecurringRules(prev => [...prev, rule]);
+  };
+
+  const handleEditRule = (id: string, input: RuleInput) => {
+    const current = recurringRules.find(r => r.id === id);
+    if (!current) return;
+    const rule = editRule(current, input, transactions);
+    // 本期已入帳的規則會沿用該筆日期，不需要提醒
+    if (!transactions.some(t => t.date === rule.lastProcessedDate)) noticeIfNextPeriod(current.lastProcessedDate, rule.lastProcessedDate);
+    setRecurringRules(prev => prev.map(r => (r.id === id ? rule : r)));
   };
 
   const monthKey = toMonthKey(currentDate);
   const month = currentDate.getMonth() + 1;
-  const isCurrentMonth = monthKey === toMonthKey(new Date());
 
   const monthlyTransactions = useMemo(() => transactions.filter(t => toMonthKey(t.date) === monthKey), [transactions, monthKey]);
   const sortedTransactions = useMemo(() => {
@@ -122,7 +139,6 @@ const App: React.FC = () => {
   }, [monthlyTransactions, sortBy, sortOrder]);
 
   const totalBalance = useMemo(() => sumOf(transactions, TransactionType.INCOME) - sumOf(transactions, TransactionType.EXPENSE), [transactions]);
-  const disposable = useMemo(() => getDisposable(transactions, recurringRules), [transactions, recurringRules]);
 
   return (
     <div className="min-h-screen">
@@ -161,23 +177,13 @@ const App: React.FC = () => {
                 const isIncome = type === TransactionType.INCOME;
                 const total = sumOf(monthlyTransactions, type);
                 return (
-                  <div key={type} className="flex flex-wrap items-baseline justify-between gap-x-3 mt-2 px-3 py-2 rounded-xl bg-white/70">
+                  <div key={type} className={`flex flex-wrap items-baseline justify-between gap-x-3 mt-2 px-3 py-2 rounded-xl ${isIncome ? 'bg-[#DDF6E6]' : 'bg-[#FFE3DE]'}`}>
                     <span className="text-base font-bold whitespace-nowrap">{month}月{isIncome ? '收入' : '支出'}</span>
-                    <Amount value={isIncome ? total : -total} showPlus={isIncome} className="ml-auto text-2xl" />
+                    <Amount value={isIncome ? total : -total} showPlus={isIncome} className={`ml-auto text-2xl ${isIncome ? 'text-emerald-800' : 'text-red-700'}`} />
                   </div>
                 );
               })}
             </section>
-
-            {isCurrentMonth && (
-              <button onClick={() => setModal('DISPOSABLE')} className="w-full flex items-center gap-2 bg-surface px-4 py-3 rounded-2xl border-2 border-gray-800 text-gray-800 text-left active:translate-y-0.5 transition-transform">
-                <span className="flex flex-1 min-w-0 flex-wrap items-baseline justify-between gap-x-3">
-                  <span className="text-base font-bold whitespace-nowrap">{month}月可運用金額</span>
-                  <Amount value={disposable.disposable} className={`ml-auto text-xl ${disposable.disposable < 0 ? 'text-red-600' : ''}`} />
-                </span>
-                <ChevronRight size={20} strokeWidth={2.5} className="flex-shrink-0" />
-              </button>
-            )}
 
             <section>
               <div className="flex flex-wrap justify-between items-center gap-2 mb-3 border-b-2 border-dashed border-gray-400 pb-2">
@@ -192,7 +198,7 @@ const App: React.FC = () => {
               {sortedTransactions.length === 0 ? (
                 <p className="text-center py-12 font-bold text-lg text-gray-600 bg-white rounded-3xl border-2 border-dashed border-gray-400">這個月還沒有紀錄</p>
               ) : (
-                <div className="space-y-3">{sortedTransactions.map(t => <TransactionCard key={t.id} transaction={t} onDelete={setDeleteId} />)}</div>
+                <div className="space-y-3">{sortedTransactions.map(t => <TransactionCard key={t.id} transaction={t} onEdit={setEditing} onDelete={setDeleteId} />)}</div>
               )}
             </section>
           </div>
@@ -217,11 +223,11 @@ const App: React.FC = () => {
       </nav>
 
       {modal === 'ADD' && <AddTransactionModal onSave={handleAddTransaction} onClose={closeModal} />}
-      {modal === 'DISPOSABLE' && <DisposableModal month={new Date().getMonth() + 1} summary={disposable} onClose={closeModal} />}
+      {editing && <AddTransactionModal transaction={editing} onSave={handleEditTransaction} onClose={() => setEditing(null)} />}
       {modal === 'EXPORT' && <ExportModal onClose={closeModal} transactions={transactions} recurringRules={recurringRules} initialDate={currentDate} onSuccess={setNoticeMessage} />}
       {modal === 'IMPORT' && <ImportModal onClose={closeModal} onImport={handleImport} onSuccess={setNoticeMessage} />}
       <ThemeModal isOpen={modal === 'THEME'} onClose={closeModal} currentTheme={themeColor} onSelectTheme={setThemeColor} />
-      <RecurringRulesModal isOpen={modal === 'RECURRING'} onClose={closeModal} rules={recurringRules} onAddRule={handleAddRecurringRule} onDeleteRule={id => setRecurringRules(prev => prev.filter(r => r.id !== id))} />
+      {modal === 'RECURRING' && <RecurringRulesModal onClose={closeModal} rules={recurringRules} onAddRule={handleAddRule} onEditRule={handleEditRule} onDeleteRule={id => setRecurringRules(prev => prev.filter(r => r.id !== id))} />}
       <ConfirmModal isOpen={!!deleteId} title="刪除交易" message="這筆紀錄會被永遠擦掉喔，確定嗎？" onConfirm={() => { setTransactions(prev => prev.filter(t => t.id !== deleteId)); setDeleteId(null); }} onCancel={() => setDeleteId(null)} />
       <NoticeModal isOpen={!!noticeMessage} message={noticeMessage || ''} onClose={() => setNoticeMessage(null)} />
     </div>

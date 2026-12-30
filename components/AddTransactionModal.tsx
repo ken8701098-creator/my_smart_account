@@ -1,19 +1,20 @@
 import React, { useState } from 'react';
-import { Category, TransactionType } from '../types';
+import { Category, Transaction, TransactionType } from '../types';
 import { X, Check, Calendar } from 'lucide-react';
 import { toDateKey } from '../utils/date';
 
 interface Props {
+  transaction?: Transaction | null; // 有值時為編輯既有交易
   onSave: (amount: number, type: TransactionType, category: Category, note: string, date: string) => void;
   onClose: () => void;
 }
 
-const AddTransactionModal: React.FC<Props> = ({ onSave, onClose }) => {
-  const [amount, setAmount] = useState('');
-  const [type, setType] = useState<TransactionType>(TransactionType.EXPENSE);
-  const [category, setCategory] = useState<Category>(Category.FOOD);
-  const [note, setNote] = useState('');
-  const [date, setDate] = useState(toDateKey(new Date()));
+const AddTransactionModal: React.FC<Props> = ({ transaction, onSave, onClose }) => {
+  const [amount, setAmount] = useState(transaction ? String(transaction.amount) : '');
+  const [type, setType] = useState<TransactionType>(transaction?.type ?? TransactionType.EXPENSE);
+  const [category, setCategory] = useState<Category>(transaction?.category ?? Category.FOOD);
+  const [note, setNote] = useState(transaction?.note ?? '');
+  const [date, setDate] = useState(toDateKey(transaction?.date ?? new Date()));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,7 +31,7 @@ const AddTransactionModal: React.FC<Props> = ({ onSave, onClose }) => {
         <div className="flex justify-between items-center mb-6">
           <div className="relative">
              <h2 className="text-2xl font-black text-gray-800 transform -rotate-2">
-                ✏️ 新增交易
+                ✏️ {transaction ? '編輯交易' : '新增交易'}
              </h2>
              <div className="absolute -bottom-1 left-0 w-full h-1 bg-primary/40 rounded-full"></div>
           </div>
@@ -73,13 +74,14 @@ const AddTransactionModal: React.FC<Props> = ({ onSave, onClose }) => {
               <span className="absolute left-4 top-3.5 text-gray-500 text-xl font-bold">$</span>
               <input
                 type="number"
+                step="any"
                 inputMode="decimal"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 className="w-full pl-9 pr-4 py-3 bg-gray-50 border-2 border-gray-300 rounded-xl text-3xl font-black text-gray-900 focus:bg-white focus:border-gray-800 focus:shadow-sketch transition-all outline-none placeholder:text-gray-500"
                 placeholder="0"
                 required
-                autoFocus
+                autoFocus={!transaction}
               />
             </div>
           </div>
@@ -137,7 +139,7 @@ const AddTransactionModal: React.FC<Props> = ({ onSave, onClose }) => {
             className="w-full py-4 bg-deep border-2 border-gray-800 text-white rounded-xl font-black text-xl flex items-center justify-center gap-2 hover:shadow-sketch-bold hover:-translate-y-1 active:scale-98 active:translate-y-0 active:shadow-none transition-all mt-6"
           >
             <Check size={24} strokeWidth={4} />
-            記下來！
+            {transaction ? '儲存修改' : '記下來！'}
           </button>
         </form>
       </div>
