@@ -7,6 +7,7 @@ import { toDateKey, toMonthKey } from '../utils/date';
 import { formatMoney } from '../utils/format';
 import { hasItem, rankItems, SPLIT_NOTE } from '../utils/items';
 import Amount from './Amount';
+import DatePickerModal from './DatePickerModal';
 
 interface Props {
   transaction?: Transaction | null; // 有值時為編輯既有交易
@@ -34,7 +35,7 @@ const TransactionForm: React.FC<Props> = ({ transaction, transactions, items, on
   const [insuranceExpr, setInsuranceExpr] = useState('');
   const [activeField, setActiveField] = useState<'amount' | 'insurance'>('amount');
   const [insuranceMode, setInsuranceMode] = useState<'record' | 'deduct' | null>(null);
-  const dateRef = useRef<HTMLInputElement>(null);
+  const [isPickingDate, setIsPickingDate] = useState(false);
   const noteRef = useRef<HTMLInputElement>(null);
 
   const isExpense = type === TransactionType.EXPENSE;
@@ -77,7 +78,7 @@ const TransactionForm: React.FC<Props> = ({ transaction, transactions, items, on
   // 用電腦開啟時也能直接打數字
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || itemMode !== 'closed') return;
+      if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || itemMode !== 'closed' || isPickingDate) return;
       const key = ({ Backspace: 'back', '-': '−', '*': '×' } as Record<string, string>)[e.key] || e.key;
       if (key !== 'save' && (KEYS.includes(key))) { e.preventDefault(); handleKey(key); }
     };
@@ -95,10 +96,6 @@ const TransactionForm: React.FC<Props> = ({ transaction, transactions, items, on
     setCategory(next);
     setActiveField('amount');
     setError('');
-  };
-
-  const openDatePicker = () => {
-    try { dateRef.current?.showPicker(); } catch { dateRef.current?.focus(); }
   };
 
   const dateLabel = (() => {
@@ -230,9 +227,8 @@ const TransactionForm: React.FC<Props> = ({ transaction, transactions, items, on
           {error && <p role="alert" className="mb-2 text-base font-black text-red-700">{error}</p>}
           <div className="flex gap-2 mb-2">
             {!isTyping && (
-              <button type="button" onClick={openDatePicker} aria-label={`日期：${dateLabel}`} className="relative flex items-center gap-1.5 px-2.5 border-2 border-gray-500 rounded-xl text-base font-bold text-gray-800 whitespace-nowrap">
+              <button type="button" onClick={() => setIsPickingDate(true)} aria-label={`日期：${dateLabel}`} className="flex items-center gap-1.5 px-2.5 border-2 border-gray-500 rounded-xl text-base font-bold text-gray-800 whitespace-nowrap">
                 <Calendar size={19} strokeWidth={2.4} />{dateLabel}
-                <input ref={dateRef} type="date" tabIndex={-1} aria-hidden="true" value={date} onChange={e => e.target.value && setDate(e.target.value)} className="absolute inset-0 w-full h-full opacity-0" />
               </button>
             )}
             <form onSubmit={e => { e.preventDefault(); setItemMode('closed'); noteRef.current?.blur(); }} className="flex flex-1 min-w-0 border-2 border-gray-800 rounded-xl overflow-hidden bg-white">
@@ -284,6 +280,7 @@ const TransactionForm: React.FC<Props> = ({ transaction, transactions, items, on
           <div className="h-3 flex-shrink-0 pb-safe box-content" />
         </div>
       </div>
+      {isPickingDate && <DatePickerModal value={date} onSelect={setDate} onClose={() => setIsPickingDate(false)} />}
     </div>
   );
 };
