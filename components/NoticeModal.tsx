@@ -11,8 +11,8 @@ const NoticeModal: React.FC<Props> = ({ isOpen, message, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center backdrop-blur-sm animate-in fade-in duration-200 p-6">
-      <div className="bg-white w-full max-w-sm rounded-3xl p-8 shadow-2xl border-4 border-gray-800 scale-100 animate-in zoom-in-95 duration-200 relative overflow-hidden">
+    <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center backdrop-blur-sm p-4">
+      <div className="bg-white w-full max-w-sm max-h-full rounded-3xl p-5 shadow-2xl border-4 border-gray-800 relative overflow-x-hidden overflow-y-auto">
         
         {/* Decorative background element */}
         <div className="absolute top-0 right-0 w-20 h-20 bg-blue-50 rounded-bl-full -z-0"></div>
@@ -23,14 +23,14 @@ const NoticeModal: React.FC<Props> = ({ isOpen, message, onClose }) => {
              <Info className="text-blue-500" size={28} strokeWidth={3} />
              系統提醒
           </h3>
-          <button onClick={onClose} className="p-2 bg-gray-100 border-2 border-transparent hover:border-gray-300 rounded-full transition-colors text-gray-500">
+          <button onClick={onClose} aria-label="關閉" className="p-2 bg-gray-100 border-2 border-transparent hover:border-gray-300 rounded-full transition-colors text-gray-500">
             <X size={24} strokeWidth={3} />
           </button>
         </div>
         
         {/* Message Body - Increased to text-xl as requested */}
         <div className="py-6 relative z-10 border-y-2 border-dashed border-gray-100 my-2">
-            <p className="text-gray-900 font-black text-xl leading-relaxed text-center">
+            <p className="text-gray-900 font-black text-xl leading-relaxed text-center whitespace-pre-line">
                 {message}
             </p>
         </div>

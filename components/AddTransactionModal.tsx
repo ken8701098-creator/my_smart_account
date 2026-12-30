@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Category, TransactionType } from '../types';
 import { X, Check, Calendar } from 'lucide-react';
+import { toDateKey } from '../utils/date';
 
 interface Props {
   onSave: (amount: number, type: TransactionType, category: Category, note: string, date: string) => void;
@@ -12,7 +13,7 @@ const AddTransactionModal: React.FC<Props> = ({ onSave, onClose }) => {
   const [type, setType] = useState<TransactionType>(TransactionType.EXPENSE);
   const [category, setCategory] = useState<Category>(Category.FOOD);
   const [note, setNote] = useState('');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(toDateKey(new Date()));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,8 +23,8 @@ const AddTransactionModal: React.FC<Props> = ({ onSave, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-surface w-full sm:w-96 rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border-t-4 sm:border-4 border-gray-800 slide-in-from-bottom duration-300">
+    <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center backdrop-blur-sm">
+      <div className="bg-surface w-full sm:w-96 max-h-full overflow-y-auto rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border-t-4 sm:border-4 border-gray-800 duration-300">
         
         {/* Header with decorative tape look */}
         <div className="flex justify-between items-center mb-6">
@@ -33,7 +34,7 @@ const AddTransactionModal: React.FC<Props> = ({ onSave, onClose }) => {
              </h2>
              <div className="absolute -bottom-1 left-0 w-full h-1 bg-primary/40 rounded-full"></div>
           </div>
-          <button onClick={onClose} className="p-2 bg-gray-100 border-2 border-gray-800 rounded-full hover:bg-gray-200 transition-colors active:translate-y-0.5">
+          <button onClick={onClose} aria-label="關閉" className="p-2 bg-gray-100 border-2 border-gray-800 rounded-full hover:bg-gray-200 transition-colors active:translate-y-0.5">
             <X size={20} className="text-gray-800" strokeWidth={3} />
           </button>
         </div>
@@ -47,7 +48,7 @@ const AddTransactionModal: React.FC<Props> = ({ onSave, onClose }) => {
               className={`flex-1 py-3 rounded-xl text-lg font-black border-2 transition-all ${
                 type === TransactionType.EXPENSE 
                   ? 'bg-red-50 text-red-600 border-gray-800 shadow-sketch transform -translate-y-1' 
-                  : 'bg-white text-gray-400 border-dashed border-gray-300 hover:border-gray-400'
+                  : 'bg-white text-gray-500 border-dashed border-gray-300 hover:border-gray-400'
               }`}
             >
               支出
@@ -58,7 +59,7 @@ const AddTransactionModal: React.FC<Props> = ({ onSave, onClose }) => {
               className={`flex-1 py-3 rounded-xl text-lg font-black border-2 transition-all ${
                 type === TransactionType.INCOME 
                   ? 'bg-emerald-50 text-emerald-600 border-gray-800 shadow-sketch transform -translate-y-1' 
-                  : 'bg-white text-gray-400 border-dashed border-gray-300 hover:border-gray-400'
+                  : 'bg-white text-gray-500 border-dashed border-gray-300 hover:border-gray-400'
               }`}
             >
               收入
@@ -75,8 +76,9 @@ const AddTransactionModal: React.FC<Props> = ({ onSave, onClose }) => {
                 inputMode="decimal"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full pl-9 pr-4 py-3 bg-gray-50 border-2 border-gray-300 rounded-xl text-3xl font-black text-gray-900 focus:bg-white focus:border-gray-800 focus:shadow-sketch transition-all outline-none placeholder:text-gray-400"
+                className="w-full pl-9 pr-4 py-3 bg-gray-50 border-2 border-gray-300 rounded-xl text-3xl font-black text-gray-900 focus:bg-white focus:border-gray-800 focus:shadow-sketch transition-all outline-none placeholder:text-gray-500"
                 placeholder="0"
+                required
                 autoFocus
               />
             </div>
@@ -107,6 +109,7 @@ const AddTransactionModal: React.FC<Props> = ({ onSave, onClose }) => {
             <div className="relative">
               <input
                 type="date"
+                required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 className="w-full p-3 bg-gray-50 border-2 border-gray-300 rounded-xl text-lg font-bold text-gray-800 outline-none focus:bg-white focus:border-gray-800 focus:shadow-sketch transition-all appearance-none"
@@ -125,13 +128,13 @@ const AddTransactionModal: React.FC<Props> = ({ onSave, onClose }) => {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="寫點什麼..."
-              className="w-full p-3 bg-gray-50 border-2 border-gray-300 rounded-xl text-gray-800 font-bold outline-none focus:bg-white focus:border-gray-800 focus:shadow-sketch transition-all placeholder:text-gray-400"
+              className="w-full p-3 bg-gray-50 border-2 border-gray-300 rounded-xl text-gray-800 font-bold outline-none focus:bg-white focus:border-gray-800 focus:shadow-sketch transition-all placeholder:text-gray-500"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full py-4 bg-primary border-2 border-gray-800 text-white rounded-xl font-black text-xl flex items-center justify-center gap-2 hover:shadow-sketch-bold hover:-translate-y-1 active:scale-98 active:translate-y-0 active:shadow-none transition-all mt-6"
+            className="w-full py-4 bg-deep border-2 border-gray-800 text-white rounded-xl font-black text-xl flex items-center justify-center gap-2 hover:shadow-sketch-bold hover:-translate-y-1 active:scale-98 active:translate-y-0 active:shadow-none transition-all mt-6"
           >
             <Check size={24} strokeWidth={4} />
             記下來！

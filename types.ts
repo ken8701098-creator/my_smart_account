@@ -18,8 +18,6 @@ export enum Category {
   OTHER = '其他'
 }
 
-export type Budgets = Partial<Record<Category, number>>;
-
 export interface Transaction {
   id: string;
   amount: number;
@@ -46,7 +44,7 @@ export interface RecurringTransaction {
   lastProcessedDate: string | null; // ISO string of the last time this ran
 }
 
-export type ViewState = 'HOME' | 'STATS' | 'AI_ADVISOR' | 'ADD';
+export type ViewState = 'HOME' | 'STATS';
 
 export interface DailySummary {
   date: string;
@@ -54,8 +52,6 @@ export interface DailySummary {
   totalExpense: number;
   transactions: Transaction[];
 }
-
-export type MonthlyBudget = number;
 
 // New: Supported Japanese Color Themes
 export type ThemeColor = 'sakura' | 'matcha' | 'sora' | 'akane' | 'fuji' | 'kuro';

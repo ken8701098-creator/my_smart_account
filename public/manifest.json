@@ -1,7 +1,6 @@
-
 {
   "short_name": "智能記帳",
-  "name": "智能記帳 - AI 理財助手",
+  "name": "智能記帳",
   "icons": [
     {
       "src": "https://lucide.dev/favicon.ico",
@@ -15,10 +14,12 @@
       "purpose": "any maskable"
     }
   ],
-  "start_url": ".",
+  "start_url": "/",
   "display": "standalone",
   "theme_color": "#F06292",
   "background_color": "#FFFAFA",
   "orientation": "portrait",
-  "description": "具備 AI 分析功能的可愛風格記帳 App"
+  "description": "手帳風格的個人記帳 App",
+  "id": "/assets/",
+  "scope": "/"
 }

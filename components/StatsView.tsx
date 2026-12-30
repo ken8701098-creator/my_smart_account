@@ -1,13 +1,13 @@
-
 import React, { useMemo, useState } from 'react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, LabelList, ComposedChart, Line } from 'recharts';
-import { Transaction, TransactionType, MonthlyBudget } from '../types';
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, Bar, XAxis, YAxis, CartesianGrid, ComposedChart, Line } from 'recharts';
+import { Transaction, TransactionType } from '../types';
+import { addMonths, toMonthKey } from '../utils/date';
+import { formatMoney } from '../utils/format';
+import Amount from './Amount';
 import { ChevronLeft, ChevronRight, Calendar, BarChart3, PieChart as PieChartIcon } from 'lucide-react';
 
 interface Props {
   transactions: Transaction[];
-  monthlyBudget: MonthlyBudget;
-  onUpdateBudget: (budget: number) => void;
 }
 
 // High-contrast accessible color palette for Pie Chart
@@ -22,26 +22,22 @@ const COLORS = [
   '#D97706', // Amber 600
   '#4F46E5', // Indigo 600
   '#57534E', // Stone 600
+  '#65A30D', // Lime 600
 ];
+
+const formatAxis = (value: number) =>
+  Math.abs(value) >= 1e8 ? `${value / 1e8}億` : Math.abs(value) >= 1e4 ? `${value / 1e4}萬` : value.toLocaleString();
 
 type ViewMode = 'MONTH' | 'YEAR';
 
-const StatsView: React.FC<Props> = ({ transactions, monthlyBudget, onUpdateBudget }) => {
+const StatsView: React.FC<Props> = ({ transactions }) => {
   // State to track the currently viewed date and mode
   const [viewDate, setViewDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<ViewMode>('MONTH');
 
   // Helper to change date based on mode
   const changeDate = (delta: number) => {
-    setViewDate(prev => {
-      const newDate = new Date(prev);
-      if (viewMode === 'MONTH') {
-        newDate.setMonth(newDate.getMonth() + delta);
-      } else {
-        newDate.setFullYear(newDate.getFullYear() + delta);
-      }
-      return newDate;
-    });
+    setViewDate(prev => addMonths(prev, viewMode === 'MONTH' ? delta : delta * 12));
   };
 
   // Format header string
@@ -50,10 +46,10 @@ const StatsView: React.FC<Props> = ({ transactions, monthlyBudget, onUpdateBudge
     : `${viewDate.getFullYear()}年`;
 
   // --- MONTHLY VIEW LOGIC ---
-  const currentMonthKey = `${viewDate.getFullYear()}-${String(viewDate.getMonth() + 1).padStart(2, '0')}`;
+  const currentMonthKey = toMonthKey(viewDate);
 
   const monthlyTransactions = useMemo(() => {
-    return transactions.filter(t => t.date.startsWith(currentMonthKey));
+    return transactions.filter(t => toMonthKey(t.date) === currentMonthKey);
   }, [transactions, currentMonthKey, viewMode]);
 
   const expenseTransactions = useMemo(() => {
@@ -89,7 +85,7 @@ const StatsView: React.FC<Props> = ({ transactions, monthlyBudget, onUpdateBudge
     
     const yearStr = viewDate.getFullYear().toString();
     // Filter ALL transactions for the year
-    const yearTransactions = transactions.filter(t => t.date.startsWith(yearStr));
+    const yearTransactions = transactions.filter(t => toMonthKey(t.date).startsWith(yearStr));
     
     // Initialize array for 12 months
     const monthlyStats = Array(12).fill(0).map(() => ({ income: 0, expense: 0 }));
@@ -125,15 +121,15 @@ const StatsView: React.FC<Props> = ({ transactions, monthlyBudget, onUpdateBudge
   const axisColor = '#000000'; 
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-4">
       
       {/* View Mode Toggle */}
       <div className="flex p-1.5 bg-gray-200/80 rounded-2xl border-2 border-gray-800">
         <button
           onClick={() => setViewMode('MONTH')}
-          className={`flex-1 py-3 rounded-xl text-lg font-black flex items-center justify-center gap-2 transition-all ${
+          className={`flex-1 py-2.5 min-w-0 rounded-xl text-lg font-black flex items-center justify-center gap-2 transition-all ${
             viewMode === 'MONTH'
-              ? 'bg-white text-primary shadow-sm border-2 border-primary'
+              ? 'bg-white text-deep shadow-sm border-2 border-primary'
               : 'text-gray-600 hover:text-gray-800'
           }`}
         >
@@ -142,9 +138,9 @@ const StatsView: React.FC<Props> = ({ transactions, monthlyBudget, onUpdateBudge
         </button>
         <button
           onClick={() => setViewMode('YEAR')}
-          className={`flex-1 py-3 rounded-xl text-lg font-black flex items-center justify-center gap-2 transition-all ${
+          className={`flex-1 py-2.5 min-w-0 rounded-xl text-lg font-black flex items-center justify-center gap-2 transition-all ${
             viewMode === 'YEAR'
-              ? 'bg-white text-primary shadow-sm border-2 border-primary'
+              ? 'bg-white text-deep shadow-sm border-2 border-primary'
               : 'text-gray-600 hover:text-gray-800'
           }`}
         >
@@ -154,17 +150,17 @@ const StatsView: React.FC<Props> = ({ transactions, monthlyBudget, onUpdateBudge
       </div>
 
       {/* Date Navigation Header */}
-      <div className="flex items-center justify-between bg-surface p-4 rounded-2xl shadow-sm border-2 border-gray-800">
+      <div className="flex items-center justify-between bg-surface p-1.5 rounded-2xl shadow-sm border-2 border-gray-800">
         <button 
             onClick={() => changeDate(-1)}
             className="p-2 rounded-xl hover:bg-gray-100 active:scale-95 transition-all border-2 border-transparent hover:border-gray-200"
         >
-            <ChevronLeft size={28} className="text-gray-800" strokeWidth={2.5}/>
+            <ChevronLeft size={24} className="text-gray-800" strokeWidth={2.5}/>
         </button>
         
         <div className="flex items-center gap-2">
-            <Calendar size={24} className="text-primary" strokeWidth={2.5} />
-            <h2 className="text-2xl font-black text-gray-800 tracking-wide pt-1">
+            <Calendar size={20} className="text-deep" strokeWidth={2.5} />
+            <h2 className="text-xl font-black text-gray-800 whitespace-nowrap">
                 {headerDateString}
             </h2>
         </div>
@@ -174,7 +170,7 @@ const StatsView: React.FC<Props> = ({ transactions, monthlyBudget, onUpdateBudge
             className="p-2 rounded-xl hover:bg-gray-100 active:scale-95 transition-all border-2 border-transparent hover:border-gray-200"
             disabled={viewMode === 'MONTH' && viewDate > new Date()} 
         >
-            <ChevronRight size={28} className="text-gray-800" strokeWidth={2.5}/>
+            <ChevronRight size={24} className="text-gray-800" strokeWidth={2.5}/>
         </button>
       </div>
 
@@ -182,14 +178,14 @@ const StatsView: React.FC<Props> = ({ transactions, monthlyBudget, onUpdateBudge
       {viewMode === 'MONTH' ? (
         // --- MONTHLY PIE CHART ---
         monthlyTransactions.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-72 text-gray-400 border-2 border-dashed border-gray-300 rounded-3xl bg-white/50 transform rotate-1">
+            <div className="flex flex-col items-center justify-center h-72 text-gray-500 border-2 border-dashed border-gray-300 rounded-3xl bg-white/50 transform rotate-1">
                 <p className="font-bold text-2xl">{viewDate.getMonth() + 1}月 沒有交易紀錄</p>
                 <p className="text-lg mt-2">該月份尚無數據可顯示</p>
             </div>
         ) : (
-            <div className="bg-surface p-6 rounded-3xl shadow-sm border-2 border-gray-800 transition-colors duration-200">
+            <div className="bg-surface p-4 rounded-3xl shadow-sm border-2 border-gray-800 transition-colors">
                 <div className="flex flex-col gap-3 mb-6 border-b-2 border-dashed border-gray-200 pb-4">
-                     <h3 className="text-3xl font-black text-gray-900">支出類別分佈</h3>
+                     <h3 className="text-2xl font-black text-gray-900">支出類別分佈</h3>
                      <div className="flex flex-wrap items-center gap-2">
                          <div className="flex items-center gap-1 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-100">
                             <span className="text-sm font-bold text-emerald-700">收</span>
@@ -201,21 +197,22 @@ const StatsView: React.FC<Props> = ({ transactions, monthlyBudget, onUpdateBudge
                          </div>
                          <div className={`flex items-center gap-1 px-3 py-1 rounded-lg border-2 ${currentMonthBalance >= 0 ? 'bg-gray-800 text-white border-gray-800' : 'bg-red-100 text-red-600 border-red-200'}`}>
                              <span className="text-sm font-bold opacity-80">餘</span>
-                             <span className="text-lg font-black">${currentMonthBalance.toLocaleString()}</span>
+                             <span className="text-lg font-black">{formatMoney(currentMonthBalance)}</span>
                          </div>
                      </div>
                 </div>
                 
                 {expenseTransactions.length > 0 ? (
-                    <div className="h-96 w-full">
+                    <>
+                    <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
                         <Pie
                             data={categoryData}
                             cx="50%"
                             cy="50%"
-                            innerRadius={70}
-                            outerRadius={110}
+                            innerRadius="55%"
+                            outerRadius="92%"
                             paddingAngle={3}
                             dataKey="value"
                             stroke={'#000000'}
@@ -226,7 +223,7 @@ const StatsView: React.FC<Props> = ({ transactions, monthlyBudget, onUpdateBudge
                             ))}
                         </Pie>
                         <Tooltip 
-                            formatter={(value: number) => `$${value.toLocaleString()}`}
+                            formatter={(value: number) => formatMoney(value)}
                             contentStyle={{
                                 backgroundColor: '#fff',
                                 borderColor: '#000000',
@@ -239,31 +236,38 @@ const StatsView: React.FC<Props> = ({ transactions, monthlyBudget, onUpdateBudge
                             }}
                             itemStyle={{ color: '#000000' }}
                         />
-                        <Legend 
-                            layout="horizontal" 
-                            verticalAlign="bottom" 
-                            align="center"
-                            wrapperStyle={{ paddingTop: '32px', fontSize: '18px', fontWeight: '900', color: axisColor }} 
-                        />
                         </PieChart>
                     </ResponsiveContainer>
                     </div>
+                    <ul className="mt-4">
+                        {categoryData.map((entry, index) => (
+                            <li key={entry.name} className="flex items-center gap-2 py-2 border-t-2 border-dashed border-gray-200 text-gray-800">
+                                <span className="w-4 h-4 flex-shrink-0 rounded border-2 border-gray-800" style={{ backgroundColor: COLORS[index % COLORS.length] }}></span>
+                                <div className="flex flex-1 min-w-0 flex-wrap items-baseline justify-between gap-x-3">
+                                    <span className="text-base font-bold whitespace-nowrap">{entry.name} {Math.round((entry.value / currentMonthExpenseTotal) * 100)}%</span>
+                                    <Amount value={entry.value} className="ml-auto text-lg" />
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                    </>
                 ) : (
-                    <div className="h-80 flex items-center justify-center text-gray-400 font-bold text-xl">本月無支出</div>
+                    <div className="h-80 flex items-center justify-center text-gray-500 font-bold text-xl">本月無支出</div>
                 )}
             </div>
         )
       ) : (
         // --- YEARLY COMPOSED CHART (Income/Expense/Balance) ---
-        <div className="bg-surface p-6 rounded-3xl shadow-sm border-2 border-gray-800 transition-colors duration-200">
+        <div className="bg-surface p-4 rounded-3xl shadow-sm border-2 border-gray-800 transition-colors">
              <div className="flex flex-col gap-2 mb-6 border-b-2 border-dashed border-gray-200 pb-4">
-                 <h3 className="text-3xl font-black text-gray-900">年度收支趨勢</h3>
+                 <h3 className="text-2xl font-black text-gray-900">年度收支趨勢</h3>
                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-bold text-gray-500">年結餘:</span>
                     <span className={`text-xl font-black ${currentYearTotals.balance >= 0 ? 'text-gray-800' : 'text-red-500'}`}>
-                        ${currentYearTotals.balance.toLocaleString()}
+                        {formatMoney(currentYearTotals.balance)}
                     </span>
-                    <span className="text-sm font-bold text-gray-400 ml-2">(收 ${currentYearTotals.income.toLocaleString()} / 支 ${currentYearTotals.expense.toLocaleString()})</span>
+                    <span className="text-sm font-bold text-gray-600 whitespace-nowrap">收 {formatMoney(currentYearTotals.income)}</span>
+                    <span className="text-sm font-bold text-gray-600 whitespace-nowrap">支 {formatMoney(currentYearTotals.expense)}</span>
                  </div>
              </div>
 
@@ -286,11 +290,12 @@ const StatsView: React.FC<Props> = ({ transactions, monthlyBudget, onUpdateBudge
                                 axisLine={{ stroke: '#000', strokeWidth: 2 }}
                                 tickLine={false}
                                 tick={{ fill: axisColor, fontSize: 15, fontWeight: '900' }}
-                                tickFormatter={(value) => `$${value/1000}k`}
+                                width={76}
+                                tickFormatter={formatAxis}
                             />
                             <Tooltip 
                                 cursor={{ fill: 'rgba(0,0,0,0.05)' }}
-                                formatter={(value: number, name: string) => [`$${value.toLocaleString()}`, name]}
+                                formatter={(value: number, name: string) => [formatMoney(value), name]}
                                 contentStyle={{
                                     backgroundColor: '#fff',
                                     borderColor: '#000000',
@@ -314,7 +319,7 @@ const StatsView: React.FC<Props> = ({ transactions, monthlyBudget, onUpdateBudge
              </div>
              
              {currentYearTotals.income === 0 && currentYearTotals.expense === 0 && (
-                <div className="text-center text-lg font-bold text-gray-400 mt-2">
+                <div className="text-center text-lg font-bold text-gray-500 mt-2">
                     該年度尚無交易資料
                 </div>
              )}

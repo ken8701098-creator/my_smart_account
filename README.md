@@ -1,20 +1,11 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# 智能記帳
 
-# Run and deploy your AI Studio app
+手帳風格的個人記帳 PWA。資料只存在使用者的手機瀏覽器裡，換手機請用「匯出／匯入」。
 
-This contains everything you need to run your app locally.
+## 開發
 
-View your app in AI Studio: https://ai.studio/apps/drive/1wR8HdDZsmfEqGxjF7XJFCZR_doK2z8UJ
+需要 Node.js。
 
-## Run Locally
-
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+1. 安裝套件：`npm install`
+2. 啟動：`npm run dev`
+3. 建置：`npm run build`，輸出在 `dist`

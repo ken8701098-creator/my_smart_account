@@ -22,42 +22,42 @@ const ThemeModal: React.FC<Props> = ({ isOpen, onClose, currentTheme, onSelectTh
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center backdrop-blur-sm animate-in fade-in duration-200 p-6">
-      <div className="bg-surface w-full max-w-sm rounded-2xl p-6 shadow-2xl scale-100 animate-in zoom-in-95 duration-200 transition-colors border border-gray-100 dark:border-gray-700">
+    <div className="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center backdrop-blur-sm p-6">
+      <div className="bg-surface w-full max-w-sm max-h-full overflow-y-auto rounded-2xl p-5 shadow-2xl transition-colors border border-gray-100">
         <div className="flex justify-between items-center mb-6">
-          <h3 className="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
+          <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
             <span className="w-2 h-6 rounded-full bg-primary"></span>
             風格切換
           </h3>
-          <button onClick={onClose} className="p-2 bg-gray-100 dark:bg-gray-700 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors text-gray-500 dark:text-gray-400">
+          <button onClick={onClose} aria-label="關閉" className="p-2 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors text-gray-500">
             <X size={20} />
           </button>
         </div>
         
-        <p className="text-gray-500 dark:text-gray-400 text-sm mb-6">
+        <p className="text-gray-500 text-sm mb-6">
           選擇一種日式傳統色調作為應用程式的主題。
         </p>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3">
           {THEMES.map((theme) => (
             <button
               key={theme.id}
               onClick={() => onSelectTheme(theme.id)}
-              className={`relative flex items-center gap-3 p-3 rounded-xl border-2 transition-all duration-200 ${
+              className={`relative flex items-center gap-2 p-2.5 rounded-xl border-2 transition-all ${
                 currentTheme === theme.id 
                   ? 'border-primary bg-primary/5 shadow-md' 
-                  : 'border-transparent bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700'
+                  : 'border-transparent bg-gray-50 hover:bg-gray-100'
               }`}
             >
               <div 
-                className="w-10 h-10 rounded-full shadow-sm flex items-center justify-center text-white"
+                className="w-10 h-10 flex-shrink-0 rounded-full shadow-sm flex items-center justify-center text-white"
                 style={{ backgroundColor: theme.color }}
               >
                 {currentTheme === theme.id && <Check size={16} strokeWidth={3} />}
               </div>
               <div className="text-left">
-                <p className="font-bold text-gray-800 dark:text-gray-200 text-lg leading-none mb-1">{theme.name}</p>
-                <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">{theme.description}</p>
+                <p className="font-bold text-gray-800 text-lg leading-none mb-1">{theme.name}</p>
+                <p className="text-xs text-gray-500 font-medium">{theme.description}</p>
               </div>
             </button>
           ))}
@@ -65,7 +65,7 @@ const ThemeModal: React.FC<Props> = ({ isOpen, onClose, currentTheme, onSelectTh
 
         <button
           onClick={onClose}
-          className="w-full mt-8 py-3 bg-primary text-white rounded-xl font-bold shadow-lg shadow-primary/30 hover:shadow-primary/40 active:scale-98 transition-all"
+          className="w-full mt-8 py-3 bg-deep text-white rounded-xl font-bold shadow-lg shadow-primary/30 hover:shadow-primary/40 active:scale-98 transition-all"
         >
           完成
         </button>

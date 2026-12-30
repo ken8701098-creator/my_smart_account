@@ -13,8 +13,8 @@ const ConfirmModal: React.FC<Props> = ({ isOpen, title, message, onConfirm, onCa
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center backdrop-blur-sm animate-in fade-in duration-200 p-6">
-      <div className="bg-white w-full max-w-sm rounded-3xl p-8 shadow-2xl border-4 border-gray-800 scale-100 animate-in zoom-in-95 duration-200 relative overflow-hidden">
+    <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center backdrop-blur-sm p-4">
+      <div className="bg-white w-full max-w-sm max-h-full rounded-3xl p-5 shadow-2xl border-4 border-gray-800 relative overflow-x-hidden overflow-y-auto">
         
         {/* Background decorative elements */}
         <div className="absolute top-0 right-0 w-20 h-20 bg-red-100 rounded-bl-full -z-0"></div>
@@ -25,7 +25,7 @@ const ConfirmModal: React.FC<Props> = ({ isOpen, title, message, onConfirm, onCa
              <AlertTriangle className="text-red-500" size={28} strokeWidth={3} />
              {title}
           </h3>
-          <button onClick={onCancel} className="p-2 bg-gray-100 border-2 border-transparent hover:border-gray-300 rounded-full transition-colors text-gray-500">
+          <button onClick={onCancel} aria-label="關閉" className="p-2 bg-gray-100 border-2 border-transparent hover:border-gray-300 rounded-full transition-colors text-gray-500">
             <X size={24} strokeWidth={3} />
           </button>
         </div>
