@@ -31,6 +31,7 @@ input, textarea, [contenteditable="true"] {
 
 @layer utilities {
   .hero { background: linear-gradient(rgb(var(--color-primary) / 0.8), rgb(var(--color-primary) / 0.8)), #fff; }
+  .page-dots { background: rgb(var(--color-background)) radial-gradient(#cbd5e1 1.5px, transparent 1.5px) 0 0 / 24px 24px; }
   .pt-safe { padding-top: calc(0.75rem + env(safe-area-inset-top)); }
   .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 }

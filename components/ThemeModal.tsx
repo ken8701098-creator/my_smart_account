@@ -9,7 +9,7 @@ interface Props {
   onSelectTheme: (theme: ThemeColor) => void;
 }
 
-const THEMES: ThemeOption[] = [
+export const THEMES: ThemeOption[] = [
   { id: 'sakura', name: '櫻', color: '#F06292', description: 'Sakura' },
   { id: 'matcha', name: '抹茶', color: '#6B8E23', description: 'Matcha' },
   { id: 'sora', name: '空', color: '#5D9CEC', description: 'Sora' },

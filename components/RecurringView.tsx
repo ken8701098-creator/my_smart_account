@@ -1,12 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { RecurringTransaction, Category, TransactionType, RecurringFrequency } from '../types';
-import { X, Plus, Pencil, Trash2, CalendarClock, Check, Calendar, History, ChevronDown } from 'lucide-react';
+import { Plus, Pencil, Trash2, CalendarClock, Check, Calendar, History, ChevronDown } from 'lucide-react';
 import ConfirmModal from './ConfirmModal';
 import Amount from './Amount';
 import { RuleInput } from '../utils/recurring';
 
 interface Props {
-  onClose: () => void;
   rules: RecurringTransaction[];
   onAddRule: (rule: RuleInput) => void;
   onEditRule: (id: string, rule: RuleInput) => void;
@@ -19,7 +18,7 @@ interface ForecastDetail {
     total: number;
 }
 
-const RecurringRulesModal: React.FC<Props> = ({ onClose, rules, onAddRule, onEditRule, onDeleteRule }) => {
+const RecurringView: React.FC<Props> = ({ rules, onAddRule, onEditRule, onDeleteRule }) => {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<ForecastDetail | null>(null);
@@ -89,26 +88,9 @@ const RecurringRulesModal: React.FC<Props> = ({ onClose, rules, onAddRule, onEdi
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center backdrop-blur-sm p-4">
-      <div className="bg-surface w-full max-w-md rounded-3xl shadow-2xl border-4 border-gray-800 h-[85vh] max-h-full flex flex-col relative overflow-hidden">
-        
-        {/* Decorative background circle */}
-        <div className="absolute -top-10 -right-10 w-40 h-40 bg-primary/5 rounded-full -z-0"></div>
-
-        {/* Header - Fixed title font (text-2xl) */}
-        <div className="relative z-10 flex justify-between items-center p-4 bg-surface border-b-2 border-dashed border-gray-100">
-           <h3 className="text-2xl font-black text-gray-800 flex items-center gap-2 transform -rotate-1">
-             <CalendarClock size={28} className="text-deep" strokeWidth={3} />
-             {isFormOpen ? (editingId ? '編輯規則' : '新增規則') : '週期性交易'}
-           </h3>
-          <button onClick={onClose} aria-label="關閉" className="p-2 bg-gray-100 border-2 border-gray-800 rounded-full hover:bg-gray-200 transition-colors active:translate-y-0.5">
-            <X size={20} strokeWidth={3} />
-          </button>
-        </div>
-
-        {/* Main Content Body */}
-        <div className="flex-1 overflow-y-auto px-4 py-3">
-        {/* Forecast Summary Cards - Normalized sizes */}
+    <>
+      <div className="bg-surface p-4 rounded-3xl border-2 border-gray-800">
+        {isFormOpen && <h2 className="text-xl font-black text-gray-800">{editingId ? '編輯規則' : '新增規則'}</h2>}
         {!isFormOpen && !selectedDetail && (
             <div className="pb-5">
                 <div className="flex flex-wrap gap-3">
@@ -238,7 +220,7 @@ const RecurringRulesModal: React.FC<Props> = ({ onClose, rules, onAddRule, onEdi
                 ))}
             </div>
           ) : (
-            <div className="space-y-4 pb-10">
+            <div className="space-y-4">
               <div className="flex flex-wrap justify-between items-center gap-2 border-b-2 border-dashed border-gray-200 pb-3 mb-1">
                 {/* Standardized header size to text-lg to match button text */}
                 <h4 className="font-black text-gray-700 text-lg whitespace-nowrap">自動規則</h4>
@@ -308,7 +290,6 @@ const RecurringRulesModal: React.FC<Props> = ({ onClose, rules, onAddRule, onEdi
               )}
             </div>
           )}
-        </div>
       </div>
       
       {/* Delete Confirmation */}
@@ -319,8 +300,8 @@ const RecurringRulesModal: React.FC<Props> = ({ onClose, rules, onAddRule, onEdi
         onConfirm={() => { onDeleteRule(ruleToDeleteId!); setRuleToDeleteId(null); }} 
         onCancel={() => setRuleToDeleteId(null)} 
       />
-    </div>
+    </>
   );
 };
 
-export default RecurringRulesModal;
+export default RecurringView;

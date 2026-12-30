@@ -15,6 +15,7 @@ export enum Category {
   TAX = '政府稅',
   SALARY = '薪水',
   INVESTMENT = '投資',
+  CREDIT_CARD = '信用卡',
   OTHER = '其他'
 }
 
@@ -44,7 +45,15 @@ export interface RecurringTransaction {
   lastProcessedDate: string | null; // ISO string of the last time this ran
 }
 
-export type ViewState = 'HOME' | 'STATS';
+// 每個類別底下的常用項目，存進交易時寫在備註
+export interface FavoriteItem {
+  category: Category;
+  name: string;
+}
+
+export type TransactionDraft = Omit<Transaction, 'id'>;
+
+export type ViewState = 'HOME' | 'STATS' | 'RECURRING' | 'SETTINGS';
 
 export interface DailySummary {
   date: string;

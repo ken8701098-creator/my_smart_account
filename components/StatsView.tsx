@@ -23,6 +23,7 @@ const COLORS = [
   '#4F46E5', // Indigo 600
   '#57534E', // Stone 600
   '#65A30D', // Lime 600
+  '#92400E', // Amber 800
 ];
 
 const formatAxis = (value: number) =>

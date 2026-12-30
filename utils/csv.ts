@@ -1,4 +1,4 @@
-import { Category, RecurringFrequency, RecurringTransaction, Transaction, TransactionType } from '../types';
+import { Category, FavoriteItem, RecurringFrequency, RecurringTransaction, Transaction, TransactionType } from '../types';
 import { toDateKey } from './date';
 import { isYearlyRule, newId } from './recurring';
 
@@ -7,10 +7,11 @@ const HEADER = ['數據類型', '日期或頻率', '特定月', '特定日', '�
 const quote = (text: string) => (text ? `"${text.replace(/"/g, '""')}"` : '');
 const typeLabel = (type: TransactionType) => (type === TransactionType.INCOME ? '收入' : '支出');
 
-export const buildCSV = (transactions: Transaction[], rules: RecurringTransaction[]): string => {
+export const buildCSV = (transactions: Transaction[], rules: RecurringTransaction[], items: FavoriteItem[]): string => {
   const rows = [
     ...transactions.map(t => ['交易', toDateKey(t.date).replace(/-/g, '/'), '', '', typeLabel(t.type), t.category, t.amount, quote(t.note)]),
-    ...rules.map(r => ['規則', isYearlyRule(r) ? '每年' : '每月', r.monthOfYear || '', r.dayOfMonth, typeLabel(r.type), r.category, r.amount, quote(r.note)])
+    ...rules.map(r => ['規則', isYearlyRule(r) ? '每年' : '每月', r.monthOfYear || '', r.dayOfMonth, typeLabel(r.type), r.category, r.amount, quote(r.note)]),
+    ...items.map(i => ['項目', '', '', '', '', i.category, '', quote(i.name)])
   ];
   return '\uFEFF' + [HEADER, ...rows].map(r => r.join(',')).join('\n') + '\n';
 };
@@ -50,12 +51,13 @@ const parseDate = (text: string): string | null => {
 export interface ParsedCSV {
   transactions: Transaction[];
   rules: RecurringTransaction[];
+  items: FavoriteItem[];
   invalid: number;
 }
 
 export const parseCSV = (text: string): ParsedCSV => {
   const [header = [], ...rows] = parseRows(text);
-  const result: ParsedCSV = { transactions: [], rules: [], invalid: 0 };
+  const result: ParsedCSV = { transactions: [], rules: [], items: [], invalid: 0 };
   // 舊格式沒有「數據類型」欄，順序固定為：日期、收支、分類、金額、備註
   const legacy = !header.includes('數據類型');
 
@@ -77,7 +79,10 @@ export const parseCSV = (text: string): ParsedCSV => {
     const month = Number(get('特定月'));
     const yearly = when === '每年';
 
-    if (validBase && kind === '交易' && date) {
+    if (kind === '項目') {
+      if (base.note && get('分類') === base.category) result.items.push({ category: base.category, name: base.note });
+      else result.invalid++;
+    } else if (validBase && kind === '交易' && date) {
       result.transactions.push({ id: `imp-t-${newId()}`, ...base, date });
     } else if (validBase && kind === '規則' && (yearly || when === '每月') && day >= 1 && day <= 31 && (!yearly || (month >= 1 && month <= 12))) {
       result.rules.push({

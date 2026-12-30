@@ -1,6 +1,7 @@
 import React from 'react';
-import { Transaction, TransactionType, Category } from '../types';
-import { Utensils, Bus, ShoppingBag, Film, Home, Zap, DollarSign, TrendingUp, CircleHelp, Trash2, Shield, Landmark, Pencil, LucideIcon } from 'lucide-react';
+import { Transaction, TransactionType } from '../types';
+import { CircleHelp, Pencil, Trash2 } from 'lucide-react';
+import { CATEGORY_ICONS } from '../utils/categories';
 import { toDateKey } from '../utils/date';
 import Amount from './Amount';
 
@@ -10,22 +11,9 @@ interface Props {
   onDelete: (id: string) => void;
 }
 
-const ICONS: Partial<Record<Category, LucideIcon>> = {
-  [Category.FOOD]: Utensils,
-  [Category.TRANSPORT]: Bus,
-  [Category.SHOPPING]: ShoppingBag,
-  [Category.ENTERTAINMENT]: Film,
-  [Category.HOUSING]: Home,
-  [Category.UTILITIES]: Zap,
-  [Category.INSURANCE]: Shield,
-  [Category.TAX]: Landmark,
-  [Category.SALARY]: DollarSign,
-  [Category.INVESTMENT]: TrendingUp
-};
-
 const TransactionCard: React.FC<Props> = ({ transaction, onEdit, onDelete }) => {
   const isExpense = transaction.type === TransactionType.EXPENSE;
-  const Icon = ICONS[transaction.category] || CircleHelp;
+  const Icon = CATEGORY_ICONS[transaction.category] || CircleHelp;
 
   return (
     <div className="bg-surface p-3 rounded-xl border-2 border-gray-800 shadow-sketch flex items-start gap-3">

@@ -1,7 +1,9 @@
-import { Transaction, ThemeColor, RecurringTransaction } from '../types';
+import { FavoriteItem, Transaction, ThemeColor, RecurringTransaction } from '../types';
 
 const STORAGE_KEY = 'smartpocket_transactions';
 const RECURRING_KEY = 'smartpocket_recurring';
+const ITEMS_KEY = 'smartpocket_items';
+const BACKUP_KEY = 'smartpocket_last_backup';
 const THEME_COLOR_KEY = 'smartpocket_theme_color';
 
 // 回傳是否儲存成功，讓畫面能提醒使用者
@@ -37,6 +39,13 @@ export const saveTransactions = (transactions: Transaction[]) => save(STORAGE_KE
 
 export const loadRecurringTransactions = () => loadList<RecurringTransaction>(RECURRING_KEY);
 export const saveRecurringTransactions = (rules: RecurringTransaction[]) => save(RECURRING_KEY, JSON.stringify(rules));
+
+// 還沒建立過常用項目時回傳 null
+export const loadItems = () => (localStorage.getItem(ITEMS_KEY) === null ? null : loadList<FavoriteItem>(ITEMS_KEY));
+export const saveItems = (items: FavoriteItem[]) => save(ITEMS_KEY, JSON.stringify(items));
+
+export const loadLastBackup = () => localStorage.getItem(BACKUP_KEY);
+export const saveLastBackup = (date: string) => save(BACKUP_KEY, date);
 
 export const hasDamagedData = () => damagedOnLoad;
 

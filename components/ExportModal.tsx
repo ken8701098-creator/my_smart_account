@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, FileDown, Check, Calendar, ChevronDown } from 'lucide-react';
-import { Transaction, RecurringTransaction } from '../types';
+import { FavoriteItem, Transaction, RecurringTransaction } from '../types';
 import { toDateKey, toMonthKey } from '../utils/date';
 import { buildCSV } from '../utils/csv';
 
@@ -8,12 +8,14 @@ interface Props {
   onClose: () => void;
   transactions: Transaction[];
   recurringRules: RecurringTransaction[];
+  items: FavoriteItem[];
+  onBackup: () => void;
   initialDate: Date;
   onSuccess: (message: string) => void;
 }
 
-const ExportModal: React.FC<Props> = ({ onClose, transactions, recurringRules, initialDate, onSuccess }) => {
-  const [exportType, setExportType] = useState<'ALL' | 'MONTH'>('MONTH');
+const ExportModal: React.FC<Props> = ({ onClose, transactions, recurringRules, items, onBackup, initialDate, onSuccess }) => {
+  const [exportType, setExportType] = useState<'ALL' | 'MONTH'>('ALL');
   const [selectedYear, setSelectedYear] = useState(initialDate.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(initialDate.getMonth() + 1);
 
@@ -31,8 +33,8 @@ const ExportModal: React.FC<Props> = ({ onClose, transactions, recurringRules, i
     }
     filteredTransactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-    // 規則一律包含在內，方便換手機時還原
-    const csvContent = buildCSV(filteredTransactions, recurringRules);
+    // 規則與常用項目一律包含在內，方便換手機時還原
+    const csvContent = buildCSV(filteredTransactions, recurringRules, items);
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -44,6 +46,7 @@ const ExportModal: React.FC<Props> = ({ onClose, transactions, recurringRules, i
     document.body.removeChild(link);
     setTimeout(() => URL.revokeObjectURL(url), 10000);
     
+    if (exportType === 'ALL') onBackup();
     onSuccess(`匯出成功！包含 ${filteredTransactions.length} 筆交易與 ${recurringRules.length} 條規則。`);
     onClose();
   };
@@ -113,7 +116,7 @@ const ExportModal: React.FC<Props> = ({ onClose, transactions, recurringRules, i
 
           <div className="bg-amber-50 p-4 rounded-2xl border-2 border-dashed border-amber-200">
             <p className="text-sm text-amber-800 font-bold leading-relaxed">
-              📌 注意：匯出檔案包含您的「自動記帳規則」，方便在新手機直接繼續使用。
+              📌 注意：匯出檔案包含「自動記帳規則」和「常用項目」，方便在新手機直接繼續使用。
             </p>
           </div>
 
