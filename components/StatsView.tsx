@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, Bar, XAxis, YAxis, CartesianGrid, ComposedChart, Line } from 'recharts';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, Bar, XAxis, YAxis, CartesianGrid, ComposedChart, Line, ReferenceLine } from 'recharts';
 import { Transaction, TransactionType } from '../types';
 import { addMonths, toMonthKey } from '../utils/date';
 import { formatMoney } from '../utils/format';
@@ -117,6 +117,17 @@ const StatsView: React.FC<Props> = ({ transactions }) => {
          balance: acc.balance + curr.balance
      }), { income: 0, expense: 0, balance: 0 });
   }, [yearlyData, viewMode]);
+
+  // 點選的月份明細固定顯示在圖表上方，不會被捲動範圍切掉
+  const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth());
+  const chartScrollRef = useRef<HTMLDivElement>(null);
+  const selected = yearlyData[selectedMonth];
+
+  // 進入年檢視時，先捲到目前選取的月份
+  useEffect(() => {
+    const box = chartScrollRef.current;
+    if (viewMode === 'YEAR' && box) box.scrollLeft = (box.scrollWidth * (selectedMonth + 1.5)) / 13 - box.clientWidth / 2;
+  }, [viewMode]);
 
   // Use absolute black for maximum prominence
   const axisColor = '#000000'; 
@@ -272,11 +283,26 @@ const StatsView: React.FC<Props> = ({ transactions }) => {
                  </div>
              </div>
 
-             <div className="w-full overflow-x-auto pb-4">
+             {selected && (
+                <div aria-live="polite" className="mb-3 p-3 rounded-2xl border-2 border-gray-800 bg-deep/10 text-gray-800">
+                    <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+                        <b className="text-xl font-black">{selected.name}</b>
+                        <span className="text-sm font-bold text-gray-600">點圖表可換月份</span>
+                    </p>
+                    {([['收入', selected.income, 'text-emerald-800'], ['支出', selected.expense, 'text-red-700'], ['結餘', selected.balance, selected.balance < 0 ? 'text-red-700' : 'text-gray-800']] as const).map(([label, value, color]) => (
+                        <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-3 text-base font-bold">
+                            {label}<Amount value={value} className={`ml-auto text-lg ${color}`} />
+                        </div>
+                    ))}
+                </div>
+             )}
+
+             <div ref={chartScrollRef} className="w-full overflow-x-auto pb-4">
                 <div className="min-w-[800px] h-96"> 
                     <ResponsiveContainer width="100%" height="100%">
                         <ComposedChart 
                             data={yearlyData} 
+                            onClick={state => { if (state?.activeLabel) setSelectedMonth(parseInt(String(state.activeLabel), 10) - 1); }}
                             margin={{ top: 20, right: 10, left: 10, bottom: 20 }} 
                         >
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
@@ -294,21 +320,7 @@ const StatsView: React.FC<Props> = ({ transactions }) => {
                                 width={76}
                                 tickFormatter={formatAxis}
                             />
-                            <Tooltip 
-                                cursor={{ fill: 'rgba(0,0,0,0.05)' }}
-                                formatter={(value: number, name: string) => [formatMoney(value), name]}
-                                contentStyle={{
-                                    backgroundColor: '#fff',
-                                    borderColor: '#000000',
-                                    borderWidth: '3px',
-                                    color: '#000',
-                                    borderRadius: '12px',
-                                    fontWeight: '900',
-                                    fontSize: '16px',
-                                    boxShadow: '5px 5px 0px 0px rgba(0, 0, 0, 0.2)'
-                                }}
-                                itemStyle={{ padding: 0 }}
-                            />
+                            {selected && <ReferenceLine x={selected.name} stroke="rgb(var(--color-primary) / 0.3)" strokeWidth={54} />}
                             <Legend wrapperStyle={{ paddingTop: '30px', fontWeight: '900', fontSize: '16px', color: axisColor }} />
                             
                             <Bar dataKey="income" name="收入" fill="#10b981" radius={[4, 4, 0, 0]} barSize={20} />
